@@ -71,18 +71,21 @@
     // ---------- Prova (gabarito + pontuação) ----------
     // Valores de FALLBACK, usados se o QR Code não puder ser lido.
     // Copiados do bloco [METADADOS PARA GERACAO DO LEITOR OPTICO] do LaTeX.
+    // Atualizados para o cartão ESTAT-P2-SI-VB (Modelo B: Q2=C, Q5=B).
     const PROVA_PADRAO = {
-      id: 'CALC1-P2-EC-T1',
-      gab: { 1: 'A', 4: 'B', 5: 'B' },
-      pts: { 1: 1.5, 4: 2.0, 5: 1.0 }
+      id: 'ESTAT-P2-SI-VB',
+      gab: { 2: 'C', 5: 'B' },
+      pts: { 2: 1.0, 5: 1.0 }
     };
 
     // Geometria do cartão (cm), extraída do TikZ.
     // Âncoras (centros): SE(-0.15, y0) SD(12.65, y0) IE(-0.15, -0.35) ID(12.65, -0.35)
-    // Cada questão extra acrescenta 1.2 cm de altura (3 questões: y0 = 6.75; 4 questões: y0 = 7.95).
-    const CARTAO = { W: 12.8, H: 7.1, x0: -0.15, y0: 6.75 };
+    // Cada questão extra acrescenta 1.2 cm de altura (2 questões: y0 = 5.85; 3 questões: y0 = 7.05).
+    // Questões em y = 1.3 (última), 2.5, 3.7... contadas de baixo para cima.
+    const Y0_DUAS_QUESTOES = 5.85;
+    const CARTAO = { W: 12.8, H: 6.2, x0: -0.15, y0: Y0_DUAS_QUESTOES };
     const CFG = {
-      questoesY: [3.7, 2.5, 1.3],
+      questoesY: [2.5, 1.3],
       opcoesX:   [4.8, 6.3, 7.8, 9.3, 10.8],
       letras:    ['A', 'B', 'C', 'D', 'E'],
       raioBolha: 0.26,   // cm
@@ -95,7 +98,7 @@
     let PROVA = null;
 
     function configurarGeometria(n) {
-      CARTAO.y0 = 6.75 + 1.2 * (n - 3);
+      CARTAO.y0 = Y0_DUAS_QUESTOES + 1.2 * (n - 2);
       CARTAO.H = CARTAO.y0 + 0.35;
       CFG.questoesY = Array.from({ length: n }, (_, i) => +(1.3 + 1.2 * (n - 1 - i)).toFixed(2));
     }
@@ -131,11 +134,15 @@
       let faltou = false;
       questoes.forEach(q => {
         if (ptsQR[q] !== undefined) pts[q] = ptsQR[q];
-        else { faltou = true; pts[q] = PROVA_PADRAO.pts[q] !== undefined ? PROVA_PADRAO.pts[q] : 1; }
+        else {
+          faltou = true;
+          const mesmaProva = (campos['ID-PROVA'] || '') === PROVA_PADRAO.id;
+          pts[q] = mesmaProva && PROVA_PADRAO.pts[q] !== undefined ? PROVA_PADRAO.pts[q] : 1;
+        }
       });
       return {
         id: campos['ID-PROVA'] || null, gab, pts, questoes,
-        fonte: !campos['PTS'] ? 'QR Code (sem PTS: pontos padrão)' : faltou ? 'QR Code (PTS parcial)' : 'QR Code', fonteOk: !faltou && !!campos['PTS']
+        fonte: !campos['PTS'] ? 'QR Code (sem PTS: 1,0 ponto por questão)' : faltou ? 'QR Code (PTS parcial)' : 'QR Code', fonteOk: !faltou && !!campos['PTS']
       };
     }
 
