@@ -71,10 +71,10 @@
     // ---------- Prova (gabarito + pontuação) ----------
     // Gabarito mestre dos 4 modelos (usado para conferir o QR e como fallback)
     const GABARITO_MESTRE = {
-      TIPO_A: { 4: 'C', 5: 'D', 6: 'B' },
-      TIPO_B: { 4: 'A', 5: 'C', 6: 'D' },
+      TIPO_A: { 4: 'C', 5: 'C', 6: 'D' },
+      TIPO_B: { 4: 'A', 5: 'E', 6: 'B' },
       TIPO_C: { 4: 'D', 5: 'A', 6: 'E' },
-      TIPO_D: { 4: 'B', 5: 'E', 6: 'A' }
+      TIPO_D: { 4: 'B', 5: 'D', 6: 'A' }
     };
     // Pontos usados se o QR não trouxer PTS (ou trouxer parcial)
     const PTS_PADRAO = { 4: 1.5, 5: 1.0, 6: 1.0 };
@@ -118,8 +118,7 @@
       return ka.length === kb.length && ka.every(k => a[k] === b[k]);
     }
 
-    // Interpreta: ID:CALC1-P3-EA-T1-V2;GAB:Q4A-Q5C-Q6D;PTS:Q4=1.5-Q5=1.0-Q6=1.0
-    // (aceita tambem a chave antiga ID-PROVA)
+    // Interpreta: ID-PROVA:CALC1-P3-EA-T1-V1;GAB:Q4C-Q5C-Q6D;PTS:Q4=1.5-Q5=1.0-Q6=1.0
     function interpretarQR(texto) {
       const campos = {};
       texto.split(';').forEach(parte => {
