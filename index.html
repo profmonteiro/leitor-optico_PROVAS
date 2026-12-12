@@ -71,10 +71,10 @@
     // ---------- Prova (gabarito + pontuação) ----------
     // Gabarito mestre dos 4 modelos (usado para conferir o QR e como fallback)
     const GABARITO_MESTRE = {
-      TIPO_A: { 4: 'C', 5: 'C', 6: 'D' },
-      TIPO_B: { 4: 'A', 5: 'E', 6: 'B' },
-      TIPO_C: { 4: 'D', 5: 'A', 6: 'E' },
-      TIPO_D: { 4: 'B', 5: 'D', 6: 'A' }
+      TIPO_A: { 4: 'C', 5: 'D', 6: 'C' },
+      TIPO_B: { 4: 'A', 5: 'B', 6: 'E' },
+      TIPO_C: { 4: 'D', 5: 'A', 6: 'B' },
+      TIPO_D: { 4: 'B', 5: 'E', 6: 'A' }
     };
     // Pontos usados se o QR não trouxer PTS (ou trouxer parcial)
     const PTS_PADRAO = { 4: 1.5, 5: 1.0, 6: 1.0 };
@@ -118,7 +118,7 @@
       return ka.length === kb.length && ka.every(k => a[k] === b[k]);
     }
 
-    // Interpreta: ID-PROVA:CALC1-P3-EA-T1-V1;GAB:Q4C-Q5C-Q6D;PTS:Q4=1.5-Q5=1.0-Q6=1.0
+    // Interpreta: ID-PROVA:CALC1-P2-EC-T2-8114;GAB:Q4C-Q5D-Q6C;PTS:Q4=1.5-Q5=1.0-Q6=1.0
     function interpretarQR(texto) {
       const campos = {};
       texto.split(';').forEach(parte => {
@@ -127,10 +127,14 @@
       });
       const id = campos['ID'] || campos['ID-PROVA'] || null;
 
-      // Modelo indicado no ID (sufixo -V1..-V4 => TIPO_A..TIPO_D)
+      // Identifica o modelo baseado no ID ou final da string
       let tipoId = null;
-      const mv = id && id.match(/-V([1-4])$/i);
-      if (mv) tipoId = 'TIPO_' + 'ABCD'[parseInt(mv[1], 10) - 1];
+      if (id) {
+        if (id.includes('8114')) tipoId = 'TIPO_A';
+        else if (id.includes('8227')) tipoId = 'TIPO_B';
+        else if (id.includes('8351')) tipoId = 'TIPO_C';
+        else if (id.includes('8490')) tipoId = 'TIPO_D';
+      }
 
       let m;
       let gab = {};
