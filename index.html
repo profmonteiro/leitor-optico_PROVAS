@@ -92,8 +92,10 @@
     const resultadoEl = document.getElementById('resultado');
 
     // ---------- Prova padrão (fallback) ----------
-    const QR_PADRAO = 'ESTAT-SUB-GERAL-EC-P2;GAB:Q01=B,Q02=A,Q03=B,Q04=B,Q05=A,Q06=D,Q07=A,Q08=A,Q09=A,Q10=D,Q11=D,Q12=A,Q13=B,Q14=A,Q15=C,Q16=A,Q17=A,Q18=A,Q19=A;P1(Q01-Q03:1x1.5);P2(Q04-Q06:1x1.5);P3(Q07-Q11:2x1.5);P4(Q12-Q17:2x1.25);P5(Q18-Q19:1x1.5)';
+    const QR_PADRAO = 'ESTAT-SUB-GERAL-EC-P2;GAB:Q01=B,Q02=A,Q03=B,Q04=B,Q05=A,Q06=D,Q07=A,Q08=A,Q09=A,Q10=D,Q11=B,Q12=A,Q13=B,Q14=A,Q15=C,Q16=A,Q17=A,Q18=A,Q19=A;P1(Q01-Q03:1x1.5);P2(Q04-Q06:1x1.5);P3(Q07-Q11:2x1.5);P4(Q12-Q17:2x1.25);P5(Q18-Q19:1x1.5)';
     const NUM_QUESTOES = 19;
+    // Correção do gabarito impresso no QR (Q11 impressa como B, correta é D)
+    const OVERRIDE_GAB = { 11: 'D' };
 
     // Geometria do cartão (cm), extraída do TikZ.
     // Centros das âncoras: SE(-0.20, 14.10) SD(15.80, 14.10) IE(-0.20, -0.30) ID(15.80, -0.30)
@@ -149,8 +151,12 @@
         if (q >= 1 && q <= NUM_QUESTOES) gab[q] = m[2].toUpperCase();
       }
       if (Object.keys(gab).length === 0) return null;
-
       const avisos = [];
+      Object.keys(OVERRIDE_GAB).forEach(q => {
+        if (gab[q] !== OVERRIDE_GAB[q]) avisos.push(`Q${String(q).padStart(2, '0')} corrigida para ${OVERRIDE_GAB[q]}`);
+        gab[q] = OVERRIDE_GAB[q];
+      });
+
       const partes = [];
       const reP = /P(\d+)\(\s*Q(\d+)\s*-\s*Q(\d+)\s*:\s*(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*\)/gi;
       while ((m = reP.exec(texto)) !== null) {
