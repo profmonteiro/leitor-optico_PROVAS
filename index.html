@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Leitor Óptico</title>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #121212; color: #f5f5f5; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 12px; }
@@ -56,8 +55,13 @@
   </style>
 </head>
 <body>
+  <div id="debug" style="background:#fee;color:#900;padding:8px;font-size:12px;width:100%;max-width:520px;margin-bottom:8px;display:none;"></div>
+  <script>
+    window.onerror = function (msg, src, line) { var d = document.getElementById('debug'); d.style.display = 'block'; d.innerText = msg + ' (linha ' + line + ')'; };
+  </script>
   <h1 id="titulo">Leitor Óptico</h1>
   <div id="status">Iniciando câmera...</div>
+  <button id="btnCam" onclick="iniciarCamera()" style="display:none;font-size:1.2rem;padding:18px;margin:0 0 12px;max-width:520px;">ATIVAR CÂMERA</button>
 
   <div class="viewport">
     <video id="video" playsinline autoplay muted></video>
@@ -78,11 +82,8 @@
     <button onclick="reiniciarLeitura()">Ler Próximo Cartão</button>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" onerror="var d=document.getElementById('debug');d.style.display='block';d.innerText='Falha ao carregar jsQR (CDN)';"></script>
   <script>
-    window.addEventListener('error', e => {
-      const el = document.getElementById('status');
-      if (el) { el.className = 'erro'; el.textContent = 'Erro: ' + e.message; }
-    });
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -201,29 +202,46 @@
     let estavel = 0;
     let deteccao = null;
 
+    let loopAtivo = false;
+    function mostrarDebug(txt) {
+      const d = document.getElementById('debug');
+      d.style.display = 'block';
+      d.innerText = txt;
+    }
+
     async function iniciarCamera() {
+      const btn = document.getElementById('btnCam');
+      btn.style.display = 'none';
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         mostrarErro('Este navegador não permite acesso à câmera (use HTTPS).');
+        btn.style.display = 'block';
         return;
       }
       if (typeof jsQR === 'undefined') {
         mostrarErro('Biblioteca de leitura de QR não carregou. Verifique a conexão.');
+        btn.style.display = 'block';
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-          audio: false
-        });
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+        } catch (e1) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
         video.srcObject = stream;
-        await new Promise(r => { video.onloadedmetadata = r; });
+        if (video.readyState < 1) await new Promise(r => { video.onloadedmetadata = r; });
         await video.play();
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
+        statusEl.className = '';
         statusEl.textContent = 'Aponte a câmera para o cartão';
-        requestAnimationFrame(loop);
-      } catch (e) {
-        mostrarErro('Não foi possível acessar a câmera: ' + e.name);
+        document.getElementById('debug').style.display = 'none';
+        if (!loopAtivo) { loopAtivo = true; requestAnimationFrame(loop); }
+      } catch (err) {
+        mostrarErro('Não foi possível acessar a câmera.');
+        mostrarDebug(err.name + ': ' + err.message);
+        btn.style.display = 'block';
       }
     }
 
